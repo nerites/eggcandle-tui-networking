@@ -93,6 +93,17 @@ impl Component for ConnectPage {
     }
 
     fn handle_key_event(&mut self, key: KeyEvent) {
+        match key.code {
+            KeyCode::Tab => {
+                self.active_input = (self.active_input + 1) % self.input_boxes.len() as u8;
+                return;
+            }
+            KeyCode::BackTab => {
+                self.active_input = (self.active_input - 1).rem_euclid(self.input_boxes.len() as u8);
+                return;
+            }
+            _ => {}
+        }
         let i = self.active_input.clamp( 0, self.input_boxes.len() as u8) as usize;
 
         self.input_boxes[i].handle_key_event(key);
@@ -148,11 +159,13 @@ impl ComponentRender<()> for ConnectPage {
             panic!("The horizontal layout should have 3 chunks")
         };
 
-        let [container_addr_input, container_help_text, container_error_message] =
+        let [container_user_input, container_ip_input, container_pw_input, container_help_text, container_error_message] =
             *Layout::default()
                 .direction(Direction::Vertical)
                 .constraints(
                     [
+                        Constraint::Length(3),
+                        Constraint::Length(3),
                         Constraint::Length(3),
                         Constraint::Length(3),
                         Constraint::Min(1),
@@ -161,16 +174,35 @@ impl ComponentRender<()> for ConnectPage {
                 )
                 .split(both_centered)
         else {
-            panic!("The left layout should have 3 chunks")
+            panic!("The left layout should have 5 chunks")
         };
 
+        // Todo deduplicate
         self.input_boxes[0].render(
             frame,
             input_box::RenderProps {
                 title: "Username".into(),
-                area: container_addr_input,
+                area: container_user_input,
                 border_color: Color::Yellow,
-                show_cursor: true,
+                show_cursor: self.active_input == 0,
+            },
+        );
+        self.input_boxes[1].render(
+            frame,
+            input_box::RenderProps {
+                title: "Target IP".into(),
+                area: container_ip_input,
+                border_color: Color::Yellow,
+                show_cursor: self.active_input == 1,
+            },
+        );
+        self.input_boxes[2].render(
+            frame,
+            input_box::RenderProps {
+                title: "Password".into(),
+                area: container_pw_input,
+                border_color: Color::Yellow,
+                show_cursor: self.active_input == 2,
             },
         );
 
