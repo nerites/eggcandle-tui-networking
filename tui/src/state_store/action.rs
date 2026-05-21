@@ -1,6 +1,6 @@
 #[derive(Debug, Clone)]
 pub enum Action {
-    ConnectToServerRequest { addr: String },
+    ConnectToServerRequest { user: String, ip: String, pw: String },
     SendMessage { content: String },
     SelectRoom { room: String },
     Exit,

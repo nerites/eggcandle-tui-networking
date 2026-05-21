@@ -35,8 +35,9 @@ impl StateStore {
 
 type ServerHandle = (EventStream, CommandWriter);
 
-async fn create_server_handle(addr: &str) -> anyhow::Result<ServerHandle> {
-    let stream = TcpStream::connect(addr).await?;
+async fn create_server_handle(user: &str, ip: &str, pw: &str) -> anyhow::Result<ServerHandle> {
+    // todo convert to ssh...
+    let stream = TcpStream::connect(ip).await?;
     let (event_stream, command_writer) = transport::client::split_tcp_stream(stream);
 
     Ok((event_stream, command_writer))
@@ -117,16 +118,16 @@ impl StateStore {
             } else {
                 tokio::select! {
                     Some(action) = action_rx.recv() => match action {
-                        Action::ConnectToServerRequest { addr } => {
+                        Action::ConnectToServerRequest { user, ip, pw } => {
                             state.mark_connection_request_start();
                             // emit event to re-render any part depending on the connection status
                             self.state_tx.send(state.clone())?;
 
-                            match create_server_handle(&addr).await {
+                            match create_server_handle(&user, &ip, &pw).await {
                                 Ok(server_handle) => {
                                     // set the server handle and change status for further processing
                                     let _ = opt_server_handle.insert(server_handle);
-                                    state.process_connection_request_result(Ok(addr));
+                                    state.process_connection_request_result(Ok(ip));
                                     // ticker needs to be resetted to avoid showing time spent inputting and connecting to the server address
                                     ticker.reset();
                                 },

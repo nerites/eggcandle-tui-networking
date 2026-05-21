@@ -33,37 +33,47 @@ pub struct ConnectPage {
     // Mapped Props from State
     props: Props,
     // Internal Components
-    input_box: InputBox,
+    input_boxes: Vec<InputBox>,
+    active_input: u8,
 }
 
 impl ConnectPage {
     fn connect_to_server(&mut self) {
-        if self.input_box.is_empty() {
+        if self.input_boxes.len() < 3 || self.input_boxes.iter().any(|x| x.is_empty()) {
             return;
         }
 
         let _ = self.action_tx.send(Action::ConnectToServerRequest {
-            addr: self.input_box.text().to_string(),
+            user: self.input_boxes[0].text().to_string(),
+            ip: self.input_boxes[1].text().to_string(),
+            pw: self.input_boxes[2].text().to_string(),
         });
     }
 }
 
-const DEFAULT_SERVER_ADDR: &str = "localhost:8080";
+const DEFAULT_USER: &str = "tian";
+const DEFAULT_IP: &str = "192.168.0.25";
 
 impl Component for ConnectPage {
     fn new(state: &State, action_tx: UnboundedSender<Action>) -> Self
     where
         Self: Sized,
     {
-        let mut input_box = InputBox::new(state, action_tx.clone());
-        input_box.set_text(DEFAULT_SERVER_ADDR);
+        let mut user_box = InputBox::new(state, action_tx.clone());
+        user_box.set_text(DEFAULT_USER);
+
+        let mut ip_box = InputBox::new(state, action_tx.clone());
+        ip_box.set_text(DEFAULT_IP);
+
+        let mut pw_box = InputBox::new(state, action_tx.clone());
 
         ConnectPage {
             action_tx: action_tx.clone(),
             //
             props: Props::from(state),
             //
-            input_box,
+            input_boxes: vec![user_box, ip_box, pw_box],
+            active_input: 0,
         }
         .move_with_state(state)
     }
@@ -83,7 +93,9 @@ impl Component for ConnectPage {
     }
 
     fn handle_key_event(&mut self, key: KeyEvent) {
-        self.input_box.handle_key_event(key);
+        let i = self.active_input.clamp( 0, self.input_boxes.len() as u8) as usize;
+
+        self.input_boxes[i].handle_key_event(key);
 
         if key.kind != KeyEventKind::Press {
             return;
@@ -152,10 +164,10 @@ impl ComponentRender<()> for ConnectPage {
             panic!("The left layout should have 3 chunks")
         };
 
-        self.input_box.render(
+        self.input_boxes[0].render(
             frame,
             input_box::RenderProps {
-                title: "Server Host and Port".into(),
+                title: "Username".into(),
                 area: container_addr_input,
                 border_color: Color::Yellow,
                 show_cursor: true,
