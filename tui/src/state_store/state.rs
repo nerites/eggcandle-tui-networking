@@ -71,6 +71,7 @@ pub struct State {
     pub room_data_map: HashMap<String, RoomData>,
     /// Timer since app was opened
     pub timer: usize,
+    pub device_data: HashMap<String, String>
 }
 
 impl Default for State {
@@ -81,6 +82,7 @@ impl Default for State {
             user_id: String::new(),
             room_data_map: HashMap::new(),
             timer: 0,
+            device_data: HashMap::new(),
         }
     }
 }
@@ -159,6 +161,10 @@ impl State {
                 err: err.to_string(),
             },
         }
+    }
+
+    pub fn set_device_data(&mut self, device_data_name: String, device_data: String) {
+        self.device_data.insert(device_data_name, device_data);
     }
 
     /// Tries to set the active room as the given room. Returns the [RoomData] associated to the room.

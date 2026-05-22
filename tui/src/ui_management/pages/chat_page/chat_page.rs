@@ -10,6 +10,7 @@ use super::{
     components::{
         message_input_box::{self, MessageInputBox},
         room_list::{self, RoomList},
+        device_data::{self, DeviceData},
     },
     section::{
         usage::{widget_usage_to_text, HasUsageInfo, UsageInfo, UsageInfoLine},
@@ -21,7 +22,7 @@ use crate::ui_management::components::{Component, ComponentRender};
 #[derive(Debug, Clone, PartialEq)]
 pub enum Section {
     MessageInput,
-    RoomList,
+    DeviceData,
 }
 
 impl Section {
@@ -30,7 +31,7 @@ impl Section {
     fn to_usize(&self) -> usize {
         match self {
             Section::MessageInput => 0,
-            Section::RoomList => 1,
+            Section::DeviceData => 1,
         }
     }
 }
@@ -41,7 +42,7 @@ impl TryFrom<usize> for Section {
     fn try_from(value: usize) -> Result<Self, Self::Error> {
         match value {
             0 => Ok(Section::MessageInput),
-            1 => Ok(Section::RoomList),
+            1 => Ok(Section::DeviceData),
             _ => Err(()),
         }
     }
@@ -56,6 +57,7 @@ struct Props {
     timer: usize,
     /// The room data map
     room_data_map: HashMap<String, RoomData>,
+    device_data_map: HashMap<String, String>,
 }
 
 impl From<&State> for Props {
@@ -65,6 +67,7 @@ impl From<&State> for Props {
             active_room: state.active_room.clone(),
             timer: state.timer,
             room_data_map: state.room_data_map.clone(),
+            device_data_map: state.device_data.clone(),
         }
     }
 }
@@ -87,6 +90,7 @@ pub struct ChatPage {
     pub room_list: RoomList,
     /// The input box widget that handles the message input
     pub message_input_box: MessageInputBox,
+    pub device_data: DeviceData,
 }
 
 impl ChatPage {
@@ -97,14 +101,14 @@ impl ChatPage {
     fn get_component_for_section<'a>(&'a self, section: &Section) -> &'a dyn Component {
         match section {
             Section::MessageInput => &self.message_input_box,
-            Section::RoomList => &self.room_list,
+            Section::DeviceData => &self.device_data,
         }
     }
 
     fn get_component_for_section_mut<'a>(&'a mut self, section: &Section) -> &'a mut dyn Component {
         match section {
             Section::MessageInput => &mut self.message_input_box,
-            Section::RoomList => &mut self.room_list,
+            Section::DeviceData => &mut self.device_data,
         }
     }
 
@@ -114,7 +118,7 @@ impl ChatPage {
     ) -> &'a mut dyn SectionActivation {
         match section {
             Section::MessageInput => &mut self.message_input_box,
-            Section::RoomList => &mut self.room_list,
+            Section::DeviceData => &mut self.device_data,
         }
     }
 
@@ -164,6 +168,7 @@ impl Component for ChatPage {
             last_hovered_section: DEFAULT_HOVERED_SECTION,
             // child components
             room_list: RoomList::new(state, action_tx.clone()),
+            device_data: DeviceData::new(state, action_tx.clone()),
             message_input_box: MessageInputBox::new(state, action_tx),
         }
         .move_with_state(state)
@@ -177,6 +182,7 @@ impl Component for ChatPage {
             props: Props::from(state),
             // propogate the update to the child components
             room_list: self.room_list.move_with_state(state),
+            device_data: self.device_data.move_with_state(state),
             message_input_box: self.message_input_box.move_with_state(state),
             ..self
         }
@@ -220,7 +226,7 @@ impl Component for ChatPage {
                 // the section is disabled when escape is pressed
                 // or when enter is pressed on the room list
                 match section {
-                    Section::RoomList if key.code == KeyCode::Enter => {
+                    Section::DeviceData if key.code == KeyCode::Enter => {
                         self.disable_section(&section)
                     }
                     _ if key.code == KeyCode::Esc => self.disable_section(&section),
@@ -263,10 +269,10 @@ impl ComponentRender<()> for ChatPage {
             panic!("The left layout should have 2 chunks")
         };
 
-        self.room_list.render(
+        self.device_data.render(
             frame,
-            room_list::RenderProps {
-                border_color: self.calculate_border_color(Section::RoomList),
+            device_data::RenderProps {
+                border_color: self.calculate_border_color(Section::DeviceData),
                 area: container_room_list,
             },
         );
@@ -421,7 +427,7 @@ impl HasUsageInfo for ChatPage {
     fn usage_info(&self) -> UsageInfo {
         if let Some(section) = self.active_section.as_ref() {
             let handler: &dyn HasUsageInfo = match section {
-                Section::RoomList => &self.room_list,
+                Section::DeviceData => &self.device_data,
                 Section::MessageInput => &self.message_input_box,
             };
 

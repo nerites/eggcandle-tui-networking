@@ -32,7 +32,8 @@ impl StateStore {
         (StateStore { state_tx }, state_rx)
     }
 }
-use ssh2::Session;
+use ssh2::Channel;
+use std::io::Read; // needed for read_to_string
 type ServerHandle = ssh2::Channel;
 
 async fn create_server_handle(user: &str, ip: &str, pw: &str) -> anyhow::Result<ServerHandle> {
@@ -107,6 +108,12 @@ impl StateStore {
                                 Ok(server_handle) => {
                                     // set the server handle and change status for further processing
                                     let _ = opt_server_handle.insert(server_handle);
+
+                                    opt_server_handle.as_mut().expect("Invalid SSH Channel").exec("lscpu").unwrap();
+                                    let mut cpu_data = String::new();
+                                    opt_server_handle.as_mut().expect("Invalid SSH Channel").read_to_string(&mut cpu_data).unwrap();
+                                    state.set_device_data(String::from("cpu"), cpu_data);
+
                                     state.process_connection_request_result(Ok([user, String::from("@"), ip].concat()));
                                     // ticker needs to be resetted to avoid showing time spent inputting and connecting to the server address
                                     ticker.reset();
