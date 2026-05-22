@@ -32,15 +32,15 @@ impl StateStore {
         (StateStore { state_tx }, state_rx)
     }
 }
-
-type ServerHandle = (EventStream, CommandWriter);
+use ssh2::Session;
+type ServerHandle = ssh2::Channel;
 
 async fn create_server_handle(user: &str, ip: &str, pw: &str) -> anyhow::Result<ServerHandle> {
     // todo convert to ssh...
-    let stream = TcpStream::connect(ip).await?;
-    let (event_stream, command_writer) = transport::client::split_tcp_stream(stream);
+    let stream = TcpStream::connect([ip, ":22"].concat()).await?;
+    let channel = transport::client::ssh_channel(stream, user, pw);
 
-    Ok((event_stream, command_writer))
+    Ok(channel)
 }
 
 impl StateStore {
@@ -59,10 +59,13 @@ impl StateStore {
         let mut ticker = tokio::time::interval(Duration::from_secs(1));
 
         let result = loop {
-            if let Some((event_stream, command_writer)) = opt_server_handle.as_mut() {
+            if let Some(channel) = opt_server_handle.as_mut() {
                 tokio::select! {
                     // Handle the server events as they come in
-                    maybe_event = event_stream.next() => match maybe_event {
+                    // Commenting out for now - reference 
+                    // https://stackoverflow.com/questions/76084549/how-to-read-stdout-err-stream-of-continuous-process-with-tokio-rust-and-pass
+                    // to re-add for trace data streaming
+                    /*maybe_event = event_stream.next() => match maybe_event {
                         Some(Ok(event)) => {
                             state.handle_server_event(&event);
                         },
@@ -72,33 +75,10 @@ impl StateStore {
                             state = State::default();
                         },
                         _ => (),
-                    },
+                    },*/
                     // Handle the actions coming from the UI
                     // and process them to do async operations
                     Some(action) = action_rx.recv() => match action {
-                        Action::SendMessage { content } => {
-                            if let Some(active_room) = state.active_room.as_ref() {
-                                command_writer
-                                    .write(&command::UserCommand::SendMessage(
-                                        command::SendMessageCommand {
-                                            room: active_room.clone(),
-                                            content,
-                                        },
-                                    ))
-                                    .await
-                                    .context("could not send message")?;
-                            }
-                        },
-                        Action::SelectRoom { room } => {
-                            if let Some(false) = state.try_set_active_room(room.as_str()).map(|room_data| room_data.has_joined) {
-                                command_writer
-                                    .write(&command::UserCommand::JoinRoom(command::JoinRoomCommand {
-                                        room,
-                                    }))
-                                    .await
-                                    .context("could not join room")?;
-                            }
-                        },
                         Action::Exit => {
                             let _ = terminator.terminate(Interrupted::UserInt);
 
@@ -127,7 +107,7 @@ impl StateStore {
                                 Ok(server_handle) => {
                                     // set the server handle and change status for further processing
                                     let _ = opt_server_handle.insert(server_handle);
-                                    state.process_connection_request_result(Ok(ip));
+                                    state.process_connection_request_result(Ok([user, String::from("@"), ip].concat()));
                                     // ticker needs to be resetted to avoid showing time spent inputting and connecting to the server address
                                     ticker.reset();
                                 },

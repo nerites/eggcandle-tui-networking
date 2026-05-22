@@ -55,7 +55,7 @@ impl RoomData {
 pub enum ServerConnectionStatus {
     Uninitalized,
     Connecting,
-    Connected { addr: String },
+    Connected { user_ip: String },
     Errored { err: String },
 }
 
@@ -154,7 +154,7 @@ impl State {
     /// Processes the result of a connection request to change the state of the application
     pub fn process_connection_request_result(&mut self, result: anyhow::Result<String>) {
         self.server_connection_status = match result {
-            Ok(addr) => ServerConnectionStatus::Connected { addr: addr.clone() },
+            Ok(user_ip) => ServerConnectionStatus::Connected { user_ip: user_ip.clone() },
             Err(err) => ServerConnectionStatus::Errored {
                 err: err.to_string(),
             },

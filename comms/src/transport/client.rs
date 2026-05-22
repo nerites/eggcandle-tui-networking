@@ -67,3 +67,14 @@ pub fn split_tcp_stream(stream: TcpStream) -> (EventStream, CommandWriter) {
         CommandWriter::new(writer),
     )
 }
+
+/// Creates an SSH channel
+use ssh2::Session;
+pub fn ssh_channel(stream: TcpStream, user: &str, pw: &str) -> ssh2::Channel {
+    let mut sess = Session::new().unwrap();
+    sess.set_tcp_stream(stream);
+    sess.handshake().unwrap();
+    sess.userauth_password(user, pw).unwrap();
+    assert!(sess.authenticated());
+    sess.channel_session().unwrap()
+}
