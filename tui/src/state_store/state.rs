@@ -56,6 +56,7 @@ pub enum ServerConnectionStatus {
     Uninitalized,
     Connecting,
     Connected { user_ip: String },
+    Local { os: String },
     Errored { err: String },
 }
 
@@ -161,6 +162,10 @@ impl State {
                 err: err.to_string(),
             },
         }
+    }
+
+    pub fn set_connection_local(&mut self, os: String) {
+        self.server_connection_status = ServerConnectionStatus::Local { os: os };
     }
 
     pub fn set_device_data(&mut self, device_data_name: String, device_data: String) {

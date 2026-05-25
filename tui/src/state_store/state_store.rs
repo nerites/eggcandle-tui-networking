@@ -1,4 +1,5 @@
 use std::time::Duration;
+use std::process::Command;
 
 use anyhow::Context;
 use comms::{
@@ -122,6 +123,28 @@ impl StateStore {
                                     state.process_connection_request_result(Err(err));
                                 }
                             }
+                        },
+                        Action::UseHostRequest => {
+                            self.state_tx.send(state.clone())?;
+                            // todo: lscpu for windows
+                            // todo: err handling
+                            let output = if cfg!(target_os = "windows") {
+                                state.set_connection_local(String::from("windows"));
+                                Command::new("cmd")
+                                    .args(["/C", "echo hello"])
+                                    .output()
+                                    .expect("failed to execute process")
+                            } else {
+                                state.set_connection_local(String::from("linux"));
+                                Command::new("sh")
+                                    .arg("-c")
+                                    .arg("lscpu")
+                                    .output()
+                                    .expect("failed to execute process")
+                            };
+                            
+                            state.set_device_data(String::from("cpu"), String::from_utf8(output.stdout).unwrap());
+                            ticker.reset();
                         },
                         Action::Exit => {
                             let _ = terminator.terminate(Interrupted::UserInt);

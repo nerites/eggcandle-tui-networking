@@ -6,7 +6,7 @@ use crate::state_store::ServerConnectionStatus;
 use crate::state_store::{action::Action, State};
 
 use crate::ui_management::components::input_box;
-use crate::ui_management::components::{input_box::InputBox, Component, ComponentRender};
+use crate::ui_management::components::{input_box::InputBox, Component, ComponentRender, button::Button};
 
 struct Props {
     error_message: Option<String>,
@@ -35,6 +35,7 @@ pub struct ConnectPage {
     // Internal Components
     input_boxes: Vec<InputBox>,
     active_input: u8,
+    host_button: Button,
 }
 
 impl ConnectPage {
@@ -49,10 +50,15 @@ impl ConnectPage {
             pw: self.input_boxes[2].text().to_string(),
         });
     }
+
+    fn use_host(&mut self) {
+        let _ = self.action_tx.send(Action::UseHostRequest);
+    }
 }
 
 const DEFAULT_USER: &str = "tian";
 const DEFAULT_IP: &str = "192.168.0.25";
+const HOST_BTN_TEXT: &str = "Use Host as Target";
 
 impl Component for ConnectPage {
     fn new(state: &State, action_tx: UnboundedSender<Action>) -> Self
@@ -67,6 +73,9 @@ impl Component for ConnectPage {
 
         let mut pw_box = InputBox::new(state, action_tx.clone());
 
+        let mut button = Button::new(state, action_tx.clone());
+        button.set_text(HOST_BTN_TEXT);
+
         ConnectPage {
             action_tx: action_tx.clone(),
             //
@@ -74,6 +83,7 @@ impl Component for ConnectPage {
             //
             input_boxes: vec![user_box, ip_box, pw_box],
             active_input: 0,
+            host_button: button,
         }
         .move_with_state(state)
     }
@@ -125,11 +135,18 @@ impl Component for ConnectPage {
             _ => {}
         }
     }
+
+    fn handle_mouse_event(&mut self, mouse: MouseEvent)
+    {
+        // This should probably happen only once elsewhere but I didn't wanna figure that out rn...
+        self.host_button.set_on_clicked(self.use_host);
+        self.host_button.handle_mouse_event(mouse);
+    }
 }
 
 impl ComponentRender<()> for ConnectPage {
     fn render<B: Backend>(&self, frame: &mut Frame<B>, _props: ()) {
-        let [_, vertical_centered, _] = *Layout::default()
+        let [vertical_top, vertical_centered, _] = *Layout::default()
             .direction(Direction::Vertical)
             .constraints(
                 [
@@ -143,6 +160,12 @@ impl ComponentRender<()> for ConnectPage {
         else {
             panic!("The main layout should have 3 chunks")
         };
+
+        self.host_button.set_area(vertical_top);
+        self.host_button.render(
+            frame,
+            button::RenderProps {},
+        );
 
         let [_, both_centered, _] = *Layout::default()
             .direction(Direction::Horizontal)

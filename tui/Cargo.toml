@@ -12,6 +12,7 @@ comms = { path = "../comms", features = ["client"] }
 crossterm = { version = "0.27.0", features = ["event-stream"] }
 rand = "0.8.5"
 ratatui = { version = "0.23.0", features = ["all-widgets"] }
+ratatui-interact = "0.5.3"
 serde = "1.0.188"
 serde_json = "1.0.105"
 ssh2 = "0.9.5"
