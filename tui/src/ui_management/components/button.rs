@@ -4,10 +4,10 @@ use crossterm::event::{
     MouseEvent, MouseEventKind,
 };
 use ratatui::{
-    style::{Style},
+    style::{Style, Stylize},
     Frame,
-    prelude::{Rect, Backend},
-    widgets::{Block, Paragraph, Borders, block::Position},
+    prelude::{Backend, Layout, Position, Rect},
+    widgets::{Block, Paragraph, Borders},
 };
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -99,7 +99,7 @@ pub struct RenderProps {}
 impl ComponentRender<RenderProps> for Button {
     fn render<B: Backend>(&self, frame: &mut Frame<B>, props: RenderProps) {
         let text = Paragraph::new(self.text.as_str())
-        .style(Style::bold())
+        .style(Style::default().bold())
         .block(
             Block::default()
             .borders(Borders::ALL)

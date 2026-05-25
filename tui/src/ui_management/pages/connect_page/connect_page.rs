@@ -1,11 +1,11 @@
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent};
 use ratatui::{prelude::*, widgets::*, Frame};
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::state_store::ServerConnectionStatus;
 use crate::state_store::{action::Action, State};
 
-use crate::ui_management::components::input_box;
+use crate::ui_management::components::{input_box, button};
 use crate::ui_management::components::{input_box::InputBox, Component, ComponentRender, button::Button};
 
 struct Props {
